@@ -14,11 +14,6 @@
  *   Returns true for layout builder routes.
  */
 function varbase_layout_builder__is_layout_builder_route() {
-  $layout_builder_route = drupal_static(__FUNCTION__);
-  if ($layout_builder_route !== NULL) {
-    return $layout_builder_route;
-  }
-
   $route_name = \Drupal::routeMatch()->getRouteName();
   $layout_builder_route = FALSE;
 
@@ -39,11 +34,6 @@ function varbase_layout_builder__is_layout_builder_route() {
  *   Returns true for dashboard routes.
  */
 function varbase_layout_builder__is_dashboard_route() {
-  $dashboard_route = drupal_static(__FUNCTION__);
-  if ($dashboard_route !== NULL) {
-    return $dashboard_route;
-  }
-
   $route_name = \Drupal::routeMatch()->getRouteName();
   $dashboard_route = FALSE;
 
