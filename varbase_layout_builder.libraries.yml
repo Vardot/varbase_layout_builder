@@ -205,3 +205,5 @@ aso.local:
   css:
     theme:
       /libraries/aos/dist/aos.css: { minified: true }
+  dependencies:
+    - core/drupal

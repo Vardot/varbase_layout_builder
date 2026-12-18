@@ -18,5 +18,6 @@ drupal.lb_ux_message:
   js:
     js/lb_ux_message.js: {}
   dependencies:
+    - core/jquery
     - core/drupal.message
     - core/drupalSettings
