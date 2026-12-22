@@ -32,8 +32,8 @@
     'block-' ~ plugin_id|clean_class,
   ]
 %}
-{% include active_theme ~ ":block-heading" with {
+{{ include(active_theme ~ ':block-heading', {
   heading_tag: heading_size['#items'].getString(),
   heading_text: label,
-  attributes: attributes.addClass(classes)
-} %}
+  attributes: attributes.addClass(classes),
+}) }}

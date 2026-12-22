@@ -10,7 +10,7 @@ dependencies:
     - link_attributes
     - media_library
     - media_library_edit
-    - text
+    - text_with_summary
 id: block_content.varbase_featured_card_block.default
 targetEntityType: block_content
 bundle: varbase_featured_card_block

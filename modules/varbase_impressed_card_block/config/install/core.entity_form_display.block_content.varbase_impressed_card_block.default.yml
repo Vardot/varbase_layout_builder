@@ -14,7 +14,7 @@ dependencies:
     - maxlength
     - media_library
     - media_library_edit
-    - text
+    - text_with_summary
 third_party_settings:
   field_group:
     group_tabs:

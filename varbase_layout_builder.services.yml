@@ -2,6 +2,10 @@ services:
   varbase_layout_builder.negotiator.ajax_base_page:
     class: Drupal\varbase_layout_builder\Theme\VarbaseLayoutBuilderThemeNegotiator
     arguments:
-      ["@csrf_token", "@config.factory", "@request_stack", "@theme_handler"]
+      ["@csrf_token", "@config.factory", "@request_stack", "@theme_handler", "@varbase_layout_builder.routes"]
     tags:
       - { name: theme_negotiator, priority: 5000 }
+  varbase_layout_builder.routes:
+    class: Drupal\varbase_layout_builder\LayoutBuilderRoutes
+    arguments: ["@current_route_match", "@request_stack", "@module_handler"]
+  Drupal\varbase_layout_builder\LayoutBuilderRoutes: '@varbase_layout_builder.routes'

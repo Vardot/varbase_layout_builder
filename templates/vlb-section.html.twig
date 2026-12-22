@@ -23,7 +23,7 @@
     gutters_between_off and has_container_width == 0 ? 'gx-0' : '',
     horizontal_alignment_classes ? horizontal_alignment_classes : '',
     vertical_alignment_classes ? vertical_alignment_classes : '',
-    'layout-builder__layout'
+    'layout-builder__layout',
   ] %}
 
   {% set header_classes = [
@@ -80,7 +80,7 @@
 
     {{ title_prefix }}
     {% for i in 1..12 %}
-      {% set region = "blb_region_col_" ~ i %}
+      {% set region = 'blb_region_col_' ~ i %}
       {% if content[region] %}
         <div {{ region_attributes[region] }}>
           {{ content[region] }}

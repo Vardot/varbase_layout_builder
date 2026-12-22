@@ -1,5 +1,5 @@
 ################################################################################
-# GitLab CI for the Varbase Layout Builder module (10.1.x line - Drupal ~11.4).
+# GitLab CI for the Varbase Layout Builder module (10.3.x line, Varbase 10.2.x - Drupal ~12.0).
 #
 # Two halves:
 #   1. The standard Drupal CI validation jobs (composer-lint, cspell, eslint,
@@ -24,7 +24,7 @@
 #   content type. This exercises the real Layout Builder admin routes, the
 #   Layout Builder editing UI and the Layout Builder permission matrix without
 #   the unreleased-sibling media/editor cascade. It does NOT weaken the module's
-#   committed core requirement (~11.4.0).
+#   committed core requirement (^12).
 ################################################################################
 
 include:
@@ -38,10 +38,12 @@ include:
 variables:
   # PHP 8.5 for the drupalci job images (the template default is PHP 8.3).
   _TARGET_PHP: "8.5"
-  # The 10.1.x branch targets Drupal core 11.4 only. Pin the core version and
+  # The 10.3.x branch targets Drupal core 12.0 (varbase-patches 10.2.x-dev). Pin the core version and
   # ignore the project's info.yml core_version_requirement when resolving it.
-  DRUPAL_CORE: "11.4.11"
+  DRUPAL_CORE: "12.0.1"
   IGNORE_PROJECT_DRUPAL_CORE_VERSION: "1"
+  # Contrib with no Drupal 12 release yet (CI only).
+  _LENIENT_ALLOW_LIST: "advanced_text_formatter,block_form_alter,block_library,bootstrap_layout_builder,ckeditor_emoji,ckeditor_media_resize,ds,edit_media_modal,editor_advanced_link,entity_clone,focal_point,imageapi_optimize,imageapi_optimize_webp,layout_builder_blocks,layout_builder_perms,length_indicator,maxlength,media_bulk_upload,media_entity_instagram,media_entity_twitter,media_library_edit,storybook,ui_patterns_ds-ui_patterns_ds,ui_patterns_field_group-ui_patterns_field_group,views_bulk_edit,views_bulk_operations,views_infinite_scroll,webp"
   # Make every drupalci validate job blocking (stylelint et al. default to
   # allow_failure:true). Combined with the per-job allow_failure:false overrides
   # below, the whole pipeline gates strictly.
@@ -61,8 +63,16 @@ composer-lint:
   allow_failure: false
 cspell:
   allow_failure: false
+# Drupal 12 core runs ESLint 10 (flat config); the template job still passes
+# eslintrc-only flags, so lint with the project's eslint.config.mjs.
 eslint:
   allow_failure: false
+  script:
+    - !reference [.get-node-modules]
+    - cd $DRUPAL_PROJECT_FOLDER
+    - touch $CI_PROJECT_DIR/_eslint.patch
+    - $CI_PROJECT_DIR/$_WEB_ROOT/core/node_modules/.bin/eslint --version
+    - $CI_PROJECT_DIR/$_WEB_ROOT/core/node_modules/.bin/eslint --no-error-on-unmatched-pattern $_ESLINT_EXTRA .
 phpcs:
   allow_failure: false
 phpstan:
@@ -122,51 +132,41 @@ varbase-e2e-test:
   before_script:
     - !reference [.fragments, web_db]
     - git config --global --add safe.directory "$CI_PROJECT_DIR" || true
-    # Drupal core 11.4.0 is not yet installable through the drupal.org Composer
-    # facade used by CI, so the composer job resolves to the latest available
-    # 11.3.x. The static jobs (phpcs, phpstan, composer-lint) validate the 11.4
-    # target directly; this browser job verifies runtime behavior on the closest
-    # installable core. Relax any checked-out info.yml core_version_requirement
-    # for the test site only (this does NOT change the committed ~11.4.0
-    # requirement) so every enabled module can install.
-    - |
-      for SCAN in "$CI_PROJECT_DIR" "$CI_PROJECT_DIR/$_WEB_ROOT"; do
-        find "$SCAN" -name '*.info.yml' -print0 2>/dev/null \
-          | xargs -0 -r sed -i -E "s/core_version_requirement:[[:space:]]*'?~11\\.4\\.0'?/core_version_requirement: '^11.3 || ^11.4'/"
-      done
     - cd $CI_PROJECT_DIR
-    - $CI_PROJECT_DIR/vendor/bin/drush --root=$CI_PROJECT_DIR/$_WEB_ROOT site:install standard
-        --db-url=$SIMPLETEST_DB --account-name=webmaster --account-pass=dD.123123ddd
-        --site-name="Varbase Layout Builder Test" -y
+    # CI-only: contrib without a Drupal 12 release comes in through the
+    # lenient plugin; let the test site enable it on Drupal 12.
+    - |
+      find "$CI_PROJECT_DIR/$_WEB_ROOT/modules/contrib" -name '*.info.yml' | while read -r f; do
+        if grep -q '^core_version_requirement:' "$f"; then
+          sed -i -E "s/^core_version_requirement:.*/core_version_requirement: '>=11'/" "$f"
+        else
+          echo "core_version_requirement: '>=11'" >> "$f"
+        fi
+      done
+    - php $CI_PROJECT_DIR/vendor/bin/dr install standard --password=dD.123123ddd --site-name="Varbase Layout Builder Test"
+    - php $CI_PROJECT_DIR/tests/scripts/dr-eval.php '$u = \Drupal\user\Entity\User::load(1); $u->setUsername("webmaster"); $u->save();'
     # Install core Layout Builder plus the Varbase Layout Builder contrib stack
     # (the payload of the module's recipes/default). Enabling the stack directly
     # (rather than the varbase_layout_builder module, which hard-depends on the
     # unreleased-sibling varbase_media/varbase_editor cascade) exercises the same
     # Layout Builder routes, editing UI and permission model.
-    - $CI_PROJECT_DIR/vendor/bin/drush --root=$CI_PROJECT_DIR/$_WEB_ROOT pm:install
-        layout_builder layout_discovery block_content
-        entity_block block_form_alter media_library_form_element
-        bootstrap_layouts bootstrap_styles bootstrap_layout_builder
-        layout_builder_blocks layout_builder_modal layout_builder_component_attributes
-        layout_builder_perms layout_builder_at layout_library section_library
-        block_library layout_builder_restrictions -y
-    - $CI_PROJECT_DIR/vendor/bin/drush --root=$CI_PROJECT_DIR/$_WEB_ROOT cache:rebuild
+    - php $CI_PROJECT_DIR/tests/scripts/dr-eval.php '\Drupal::service("module_installer")->install(["layout_builder", "layout_discovery", "block_content", "entity_block", "block_form_alter", "media_library_form_element", "bootstrap_layouts", "bootstrap_styles", "bootstrap_layout_builder", "layout_builder_blocks", "layout_builder_modal", "layout_builder_component_attributes", "layout_builder_perms", "layout_builder_at", "layout_library", "section_library", "block_library", "layout_builder_restrictions"]);'
+    - php $CI_PROJECT_DIR/vendor/bin/dr cache:rebuild
     # Provision the Basic page content type with a Body field when the install
     # profile did not create it, so the suite never depends on what the profile
     # happens to ship.
-    - $CI_PROJECT_DIR/vendor/bin/drush --root=$CI_PROJECT_DIR/$_WEB_ROOT php:eval
-        'if (!\Drupal\node\Entity\NodeType::load("page")) { \Drupal\node\Entity\NodeType::create(["type" => "page", "name" => "Basic page", "display_submitted" => FALSE])->save(); } if (!\Drupal\field\Entity\FieldStorageConfig::loadByName("node", "body")) { \Drupal\field\Entity\FieldStorageConfig::create(["field_name" => "body", "entity_type" => "node", "type" => "text_with_summary"])->save(); } if (!\Drupal\field\Entity\FieldConfig::loadByName("node", "page", "body")) { \Drupal\field\Entity\FieldConfig::create(["field_name" => "body", "entity_type" => "node", "bundle" => "page", "label" => "Body"])->save(); } $r = \Drupal::service("entity_display.repository"); $r->getFormDisplay("node", "page")->setComponent("body", ["type" => "text_textarea_with_summary"])->save(); $r->getViewDisplay("node", "page")->setComponent("body", ["type" => "text_default", "label" => "hidden"])->save();'
-    - $CI_PROJECT_DIR/vendor/bin/drush --root=$CI_PROJECT_DIR/$_WEB_ROOT cache:rebuild
+    - php $CI_PROJECT_DIR/tests/scripts/dr-eval.php 'if (!\Drupal\node\Entity\NodeType::load("page")) { \Drupal\node\Entity\NodeType::create(["type" => "page", "name" => "Basic page", "display_submitted" => FALSE])->save(); } if (!\Drupal\field\Entity\FieldStorageConfig::loadByName("node", "body")) { \Drupal\field\Entity\FieldStorageConfig::create(["field_name" => "body", "entity_type" => "node", "type" => "text_with_summary"])->save(); } if (!\Drupal\field\Entity\FieldConfig::loadByName("node", "page", "body")) { \Drupal\field\Entity\FieldConfig::create(["field_name" => "body", "entity_type" => "node", "bundle" => "page", "label" => "Body"])->save(); } $r = \Drupal::service("entity_display.repository"); $r->getFormDisplay("node", "page")->setComponent("body", ["type" => "text_textarea_with_summary"])->save(); $r->getViewDisplay("node", "page")->setComponent("body", ["type" => "text_default", "label" => "hidden"])->save();'
+    - php $CI_PROJECT_DIR/vendor/bin/dr cache:rebuild
     # Enable Layout Builder (overridable) on the "page" content type's default
     # view display, so the Manage layout editing UI is available and the
     # permission matrix has a concrete route to exercise.
-    - $CI_PROJECT_DIR/vendor/bin/drush --root=$CI_PROJECT_DIR/$_WEB_ROOT php:eval
-        '\Drupal::entityTypeManager()->getStorage("entity_view_display")->load("node.page.default")->enableLayoutBuilder()->setOverridable()->save();'
-    - $CI_PROJECT_DIR/vendor/bin/drush --root=$CI_PROJECT_DIR/$_WEB_ROOT cache:rebuild
+    - php $CI_PROJECT_DIR/tests/scripts/dr-eval.php '\Drupal::entityTypeManager()->getStorage("entity_view_display")->load("node.page.default")->enableLayoutBuilder()->setOverridable()->save();'
+    - php $CI_PROJECT_DIR/vendor/bin/dr cache:rebuild
     # Create a normal authenticated user (no Layout Builder permissions) for the
     # permission-matrix scenarios.
-    - $CI_PROJECT_DIR/vendor/bin/drush --root=$CI_PROJECT_DIR/$_WEB_ROOT user:create normaluser --mail="normaluser@example.test" --password="dD.123123ddd" -y || true
-    - $CI_PROJECT_DIR/vendor/bin/drush --root=$CI_PROJECT_DIR/$_WEB_ROOT cache:rebuild
+    - php $CI_PROJECT_DIR/tests/scripts/dr-eval.php '$u = \Drupal\user\Entity\User::create(["name" => "normaluser", "pass" => "dD.123123ddd", "mail" => "normaluser@example.test", "status" => 1]); $u->save();' || true
+    - php $CI_PROJECT_DIR/vendor/bin/dr cache:rebuild
+    - chown -R www-data:www-data $CI_PROJECT_DIR/$_WEB_ROOT/sites
     - !reference [.fragments, node_playwright]
   script:
     # cucumber.js loads only tests/features/drupal/**. Disable varbase-e2e's auto
@@ -190,6 +190,9 @@ varbase-e2e-test:
 # Allow the Varbase stack Composer plugins in the CI build (allow-plugins lives
 # in varbase_project, not modules).
 composer:
+  variables:
+    # The template's composer job sets DRUPAL_CORE to CORE_STABLE; pin Drupal 12 here.
+    DRUPAL_CORE: "12.0.1"
   before_script:
     - composer config --no-plugins allow-plugins.symfony/runtime true || true
     - composer config --no-plugins allow-plugins.composer/installers true || true
@@ -202,4 +205,9 @@ composer:
     - composer config --no-plugins allow-plugins.php-http/discovery true || true
     - composer config --no-plugins allow-plugins.tbachert/spi true || true
     - composer config --no-plugins allow-plugins.vardot/varbase-patches true || true
-    - composer require --no-update vardot/varbase-patches:~10.1.0
+    - composer require --no-update vardot/varbase-patches:10.2.x-dev
+    # CI only, temporary: Storybook 1.0.4 allows symfony/dom-crawler up to ^7 and
+    # Drupal 12 core-dev needs ^8 (Lenient only relaxes drupal/core), so resolve
+    # Storybook from upstream MR !27 (#3602345) until a release allows ^8.
+    - composer config repositories.storybook-mr27 vcs https://git.drupalcode.org/issue/storybook-3602345.git
+    - composer require --no-update "drupal/storybook:dev-3602345-unable-to-install#9e2bcdbf2e651947014ec255f04001cd42729841 as 1.0.4"

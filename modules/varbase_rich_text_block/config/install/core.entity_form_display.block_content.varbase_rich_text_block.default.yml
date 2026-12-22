@@ -5,7 +5,7 @@ dependencies:
     - block_content.type.varbase_rich_text_block
     - field.field.block_content.varbase_rich_text_block.body
   module:
-    - text
+    - text_with_summary
 id: block_content.varbase_rich_text_block.default
 targetEntityType: block_content
 bundle: varbase_rich_text_block

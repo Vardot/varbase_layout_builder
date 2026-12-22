@@ -8,7 +8,7 @@ dependencies:
   module:
     - advanced_text_formatter
     - maxlength
-    - text
+    - text_with_summary
     - varbase_buttons_block
 id: block_content.varbase_cta_block.default
 targetEntityType: block_content

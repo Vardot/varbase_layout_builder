@@ -8,6 +8,7 @@ use Drupal\Core\Theme\AjaxBasePageNegotiator;
 use Drupal\Core\Access\CsrfTokenGenerator;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Drupal\Core\Extension\ThemeHandlerInterface;
+use Drupal\varbase_layout_builder\LayoutBuilderRoutes;
 
 /**
  * Varbase Layout Builder Theme Negotiator.
@@ -15,32 +16,18 @@ use Drupal\Core\Extension\ThemeHandlerInterface;
 class VarbaseLayoutBuilderThemeNegotiator extends AjaxBasePageNegotiator {
 
   /**
-   * The CSRF token generator.
-   *
-   * @var \Drupal\Core\Access\CsrfTokenGenerator
-   */
-  protected $csrfGenerator;
-
-  /**
-   * The config factory.
-   *
-   * @var \Drupal\Core\Config\ConfigFactoryInterface
-   */
-  protected $configFactory;
-
-  /**
-   * The request stack.
-   *
-   * @var \Symfony\Component\HttpFoundation\RequestStack
-   */
-  protected $requestStack;
-
-  /**
    * The theme handler.
    *
    * @var \Drupal\Core\Extension\ThemeHandlerInterface
    */
   protected $themeHandler;
+
+  /**
+   * The Layout Builder routes checker.
+   *
+   * @var \Drupal\varbase_layout_builder\LayoutBuilderRoutes
+   */
+  protected $layoutBuilderRoutes;
 
   /**
    * Constructs a new AjaxBasePageNegotiator.
@@ -53,12 +40,13 @@ class VarbaseLayoutBuilderThemeNegotiator extends AjaxBasePageNegotiator {
    *   The request stack used to retrieve the current request.
    * @param \Drupal\Core\Extension\ThemeHandlerInterface $theme_handler
    *   The theme handler.
+   * @param \Drupal\varbase_layout_builder\LayoutBuilderRoutes $layout_builder_routes
+   *   The Layout Builder routes checker.
    */
-  public function __construct(CsrfTokenGenerator $token_generator, ConfigFactoryInterface $config_factory, RequestStack $request_stack, ThemeHandlerInterface $theme_handler) {
-    $this->csrfGenerator = $token_generator;
-    $this->configFactory = $config_factory;
-    $this->requestStack = $request_stack;
+  public function __construct(CsrfTokenGenerator $token_generator, ConfigFactoryInterface $config_factory, RequestStack $request_stack, ThemeHandlerInterface $theme_handler, LayoutBuilderRoutes $layout_builder_routes) {
+    parent::__construct($token_generator, $config_factory, $request_stack);
     $this->themeHandler = $theme_handler;
+    $this->layoutBuilderRoutes = $layout_builder_routes;
   }
 
   /**
@@ -74,9 +62,9 @@ class VarbaseLayoutBuilderThemeNegotiator extends AjaxBasePageNegotiator {
     $use_claro = $this->configFactory->get('varbase_layout_builder.settings')->get('use_claro');
     if (isset($use_claro)
       && $use_claro == 1
-      && varbase_layout_builder__is_layout_builder_route()
-      && !varbase_layout_builder__is_dashboards_route()
-      && !varbase_layout_builder__is_dashboard_route()
+      && $this->layoutBuilderRoutes->isLayoutBuilderRoute()
+      && !$this->layoutBuilderRoutes->isDashboardsRoute()
+      && !$this->layoutBuilderRoutes->isDashboardRoute()
       && $route_match->getRouteName() !== 'layout_builder.navigation.view'
       && ($this->themeHandler->themeExists('gin') || $this->themeHandler->themeExists('claro'))) {
 

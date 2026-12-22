@@ -32,9 +32,9 @@
     'block-' ~ plugin_id|clean_class,
   ]
 %}
-{% include active_theme ~ ":block-cta" with {
+{{ include(active_theme ~ ':block-cta', {
   title_tag: 'h2',
   heading: label,
-  content: content,
-  attributes: attributes.addClass(classes)
-} %}
+  content,
+  attributes: attributes.addClass(classes),
+}) }}

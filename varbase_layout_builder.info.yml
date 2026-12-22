@@ -3,10 +3,11 @@ description: "Provides default configuration and enhancements to utilize Drupal 
 type: module
 package: Varbase
 configure: varbase_layout_builder.settings
-core_version_requirement: ^11.4 || ^12
+core_version_requirement: ^12
 dependencies:
   - drupal:system
   - drupal:layout_builder
+  - text_with_summary:text_with_summary
   - varbase_media:varbase_media
   - varbase_editor:varbase_editor
   - varbase_components:varbase_components

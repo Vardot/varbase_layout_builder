@@ -6,7 +6,7 @@ dependencies:
     - field.storage.block_content.body
     - filter.format.code_html
   module:
-    - text
+    - text_with_summary
 id: block_content.varbase_html_code_block.body
 field_name: body
 entity_type: block_content
