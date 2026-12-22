@@ -15,9 +15,6 @@ use Drupal\ckeditor5\LanguageMapper;
  *
  * Layout Builder block forms are admin routes, so CKEditor 5 took its content
  * language and direction from the admin language. Use the page language.
- *
- * Drupal 11.1 and later call this through the Hook attribute. Drupal 10 calls
- * it from the procedural varbase_layout_builder_editor_js_settings_alter().
  */
 final class EditorLanguageHooks {
 
@@ -59,16 +56,7 @@ final class EditorLanguageHooks {
    */
   private function getContentLanguage(): ?string {
     $langcode = $this->languageManager->getCurrentLanguage(LanguageInterface::TYPE_URL)->getId();
-    // Drupal 11 maps language codes with a service, Drupal 10 with a function.
-    if ($this->languageMapper !== NULL) {
-      return $this->languageMapper->getMapping($langcode);
-    }
-    if (function_exists('_ckeditor5_get_langcode_mapping')) {
-      // Only reached on Drupal 10, where this function is not deprecated.
-      // @phpstan-ignore function.deprecated
-      return _ckeditor5_get_langcode_mapping($langcode);
-    }
-    return NULL;
+    return $this->languageMapper?->getMapping($langcode);
   }
 
 }

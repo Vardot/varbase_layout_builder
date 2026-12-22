@@ -9,8 +9,7 @@ use Drupal\Core\Config\InstallStorage;
 use Vardot\Entity\EntityDefinitionUpdateManager;
 use Vardot\Installer\ModuleInstallerFactory;
 
-// Include all helpers and updates.
-include_once __DIR__ . '/includes/helpers.inc';
+// Include all updates.
 include_once __DIR__ . '/includes/updates.inc';
 
 /**

@@ -8,32 +8,12 @@ use Drupal\Core\Theme\AjaxBasePageNegotiator;
 use Drupal\Core\Access\CsrfTokenGenerator;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Drupal\Core\Extension\ThemeHandlerInterface;
+use Drupal\varbase_layout_builder\LayoutBuilderRoutes;
 
 /**
  * Varbase Layout Builder Theme Negotiator.
  */
 class VarbaseLayoutBuilderThemeNegotiator extends AjaxBasePageNegotiator {
-
-  /**
-   * The CSRF token generator.
-   *
-   * @var \Drupal\Core\Access\CsrfTokenGenerator
-   */
-  protected $csrfGenerator;
-
-  /**
-   * The config factory.
-   *
-   * @var \Drupal\Core\Config\ConfigFactoryInterface
-   */
-  protected $configFactory;
-
-  /**
-   * The request stack.
-   *
-   * @var \Symfony\Component\HttpFoundation\RequestStack
-   */
-  protected $requestStack;
 
   /**
    * The theme handler.
@@ -55,9 +35,7 @@ class VarbaseLayoutBuilderThemeNegotiator extends AjaxBasePageNegotiator {
    *   The theme handler.
    */
   public function __construct(CsrfTokenGenerator $token_generator, ConfigFactoryInterface $config_factory, RequestStack $request_stack, ThemeHandlerInterface $theme_handler) {
-    $this->csrfGenerator = $token_generator;
-    $this->configFactory = $config_factory;
-    $this->requestStack = $request_stack;
+    parent::__construct($token_generator, $config_factory, $request_stack);
     $this->themeHandler = $theme_handler;
   }
 
@@ -74,8 +52,8 @@ class VarbaseLayoutBuilderThemeNegotiator extends AjaxBasePageNegotiator {
     $use_claro = $this->configFactory->get('varbase_layout_builder.settings')->get('use_claro');
     if (isset($use_claro)
       && $use_claro == 1
-      && varbase_layout_builder__is_layout_builder_route()
-      && !varbase_layout_builder__is_dashboard_route()
+      && LayoutBuilderRoutes::isLayoutBuilderRoute()
+      && !LayoutBuilderRoutes::isDashboardRoute()
       && $route_match->getRouteName() !== 'layout_builder.navigation.view'
       && ($this->themeHandler->themeExists('gin') || $this->themeHandler->themeExists('claro'))) {
 

@@ -4,6 +4,8 @@
 
 # Varbase Layout Builder
 
+> **10.4.x is the Drupal 12 line** (`10.4.x-dev`, no release yet). It supports Drupal 12 only. Drupal 11 sites update to 10.0.x first, upgrade to Drupal 12, then move to 10.4.x.
+
 Provides default configuration and enhancements to utilize
  Drupal core's Layout Builder.
 
