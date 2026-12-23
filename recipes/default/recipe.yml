@@ -30,7 +30,6 @@ config:
     layout_builder_at: '*'
     layout_library: '*'
     section_library: '*'
-    block_library: '*'
     bootstrap_layout_builder:
       - bootstrap_layout_builder.layout.blb_col_1
       - bootstrap_layout_builder.layout.blb_col_2
